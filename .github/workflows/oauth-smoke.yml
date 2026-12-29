@@ -34,6 +34,8 @@ jobs:
           import urllib.error
           import urllib.parse
           import urllib.request
+          import socket
+          import ssl
 
 
           class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -131,9 +133,34 @@ jobs:
                   raise ValueError(
                       f"OAuth HTTP {error.code}; error={oauth_error}."
                   ) from None
-              except (urllib.error.URLError, TimeoutError, OSError):
+              except urllib.error.URLError as error:
+                  reason = error.reason
+
+                  if isinstance(reason, socket.gaierror):
+                      diagnostic = "DNS: no fue posible resolver el hostname."
+                  elif isinstance(reason, ssl.SSLCertVerificationError):
+                      diagnostic = "TLS: no fue posible verificar el certificado."
+                  elif isinstance(reason, ssl.SSLError):
+                      diagnostic = "TLS: fallo al establecer la conexión segura."
+                  elif isinstance(reason, TimeoutError):
+                      diagnostic = "TIMEOUT: el servidor no respondió a tiempo."
+                  elif isinstance(reason, ConnectionRefusedError):
+                      diagnostic = "CONNECTION_REFUSED: conexión rechazada."
+                  elif isinstance(reason, ConnectionResetError):
+                      diagnostic = "CONNECTION_RESET: conexión interrumpida."
+                  else:
+                      diagnostic = "NETWORK: fallo de transporte no clasificado."
+
+                  raise ValueError(diagnostic) from None
+
+              except TimeoutError:
                   raise ValueError(
-                      "No fue posible completar la conexión con OAuth."
+                      "TIMEOUT: se agotó el tiempo de conexión o lectura."
+                  ) from None
+
+              except OSError:
+                  raise ValueError(
+                      "NETWORK: error de red o lectura de la respuesta."
                   ) from None
               except (ValueError, UnicodeError):
                   raise ValueError(
