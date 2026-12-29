@@ -110,9 +110,26 @@ jobs:
                   with opener.open(request, timeout=20) as response:
                       data = json.load(response)
               except urllib.error.HTTPError as error:
-                  # No imprimir el cuerpo de respuesta.
+                  # Mostrar solo códigos OAuth conocidos, nunca la respuesta completa.
+                  known_errors = {
+                      "invalid_request",
+                      "invalid_client",
+                      "invalid_grant",
+                      "unauthorized_client",
+                      "unsupported_grant_type",
+                      "invalid_scope",
+                      "access_denied",
+                  }
+                  oauth_error = "no_identificado"
+                  try:
+                      details = json.loads(error.read(8192))
+                      code = details.get("error") if isinstance(details, dict) else None
+                      if isinstance(code, str) and code in known_errors:
+                          oauth_error = code
+                  except (ValueError, UnicodeError, OSError):
+                    pass
                   raise ValueError(
-                      f"OAuth respondió HTTP {error.code}."
+                      f"OAuth HTTP {error.code}; error={oauth_error}."
                   ) from None
               except (urllib.error.URLError, TimeoutError, OSError):
                   raise ValueError(
