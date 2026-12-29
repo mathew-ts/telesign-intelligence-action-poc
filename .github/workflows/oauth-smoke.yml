@@ -17,6 +17,9 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Comprobar DNS de QA sin credenciales
+        run: nslookup login-ci.c11.telesign.com
+
       - name: Probar obtención de token
         env:
           TOKEN_URL: ${{ secrets.TELESIGN_TOKEN_URL }}
