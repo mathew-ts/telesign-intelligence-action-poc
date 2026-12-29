@@ -1,0 +1,36 @@
+name: Intelligence PoC
+
+on:
+  workflow_dispatch:
+    inputs:
+      simulate_risk_failure:
+        description: "Simular un fallo por política de riesgo"
+        type: boolean
+        required: true
+        default: false
+
+permissions: {}
+
+jobs:
+  assess-number:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Mostrar resultado de la prueba
+        env:
+          SIMULATE_FAILURE: ${{ inputs.simulate_risk_failure }}
+        run: |
+          {
+            echo "## Intelligence PoC"
+            echo ""
+            echo "- Ejecución manual: correcta."
+            echo "- Fallo simulado solicitado: ${SIMULATE_FAILURE}."
+            echo "- Esta prueba no consulta Intelligence ni evalúa un número."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Aplicar fallo simulado
+        if: ${{ inputs.simulate_risk_failure }}
+        run: |
+          echo "::error::Fallo simulado; el resumen sigue disponible."
+          exit 1
