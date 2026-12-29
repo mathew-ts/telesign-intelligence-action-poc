@@ -8,6 +8,7 @@ permissions: {}
 jobs:
   oauth:
     runs-on: ubuntu-latest
+    environment: PROTECT_PLATFORM
     timeout-minutes: 3
 
     steps:
@@ -18,9 +19,9 @@ jobs:
 
       - name: Probar obtención de token
         env:
-          TOKEN_URL: ${{ vars.TELESIGN_TOKEN_URL }}
-          SCOPE: ${{ vars.TELESIGN_INTELLIGENCE_SCOPE }}
-          AUTH_METHOD: ${{ vars.TELESIGN_CLIENT_AUTH_METHOD }}
+          TOKEN_URL: ${{ secrets.TELESIGN_TOKEN_URL }}
+          SCOPE: ${{ secrets.TELESIGN_INTELLIGENCE_SCOPE }}
+          AUTH_METHOD: ${{ secrets.TELESIGN_CLIENT_AUTH_METHOD }}
           CLIENT_ID: ${{ secrets.TELESIGN_CLIENT_ID }}
           CLIENT_SECRET: ${{ secrets.TELESIGN_CLIENT_SECRET }}
         shell: bash
