@@ -5,9 +5,6 @@ inputs:
   customer-id:
     description: QA Customer ID. Pass from GitHub Secrets.
     required: true
-  api-key:
-    description: API key for the same QA account. Pass from GitHub Secrets.
-    required: true
   phone-number:
     description: Authorized international QA test number. Pass from GitHub Secrets.
     required: true
@@ -40,7 +37,7 @@ runs:
       env:
         ACTION_ROOT: ${{ github.action_path }}
         TELESIGN_CUSTOMER_ID: ${{ inputs.customer-id }}
-        TELESIGN_API_KEY: ${{ inputs.api-key }}
+        TELESIGN_API_KEY: ${{ secrets.TELESIGN_API_KEY }}
         TEST_PHONE_NUMBER: ${{ inputs.phone-number }}
         TS_ACCOUNT_LIFECYCLE_EVENT: ${{ inputs.account-lifecycle-event }}
       run: |
