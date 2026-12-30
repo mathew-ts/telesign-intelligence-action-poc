@@ -1,8 +1,9 @@
   name: Telesign Intelligence QA PoC
   description: >-
     Assess phone number risk with Telesign Intelligence QA and return the risk level, score, and recommendation.
-  icon: align-right
-  color: yellow
+  branding:
+    icon: 'shield'
+    color: 'blue'
   inputs:
     customer-id:
       description: QA Customer ID; not the OAuth Client ID.
