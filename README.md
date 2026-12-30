@@ -258,7 +258,7 @@ permissions:
 
 jobs:
   intelligence:
-    runs-on: [self-hosted, macOS, X64, telesign]
+    runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/setup-python@v5
