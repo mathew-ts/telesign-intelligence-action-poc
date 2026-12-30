@@ -23,7 +23,7 @@ permissions:
 jobs:
   intelligence:
     environment: QA
-    runs-on: [self-hosted, macOS, X64, telesign]
+    runs-on: self-hosted
     timeout-minutes: 5
     outputs:
       risk_level: ${{ steps.intelligence.outputs.risk_level }}
