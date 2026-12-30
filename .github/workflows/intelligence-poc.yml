@@ -71,7 +71,6 @@ jobs:
         uses: ./
         with:
           customer-id: ${{ inputs.customer_id }}
-          api-key: ${{ secrets.TELESIGN_API_KEY }}
           phone-number: ${{ inputs.phone_number }}
           account-lifecycle-event: ${{ inputs.account_lifecycle_event }}
 

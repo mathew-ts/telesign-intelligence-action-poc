@@ -1,45 +1,50 @@
-name: Telesign Intelligence QA PoC
-description: >-
-  Assess phone number risk with Telesign Intelligence QA and return the risk level, score, and recommendation.
-inputs:
-  customer-id:
-    description: QA Customer ID. Pass from GitHub Secrets.
-    required: true
-  phone-number:
-    description: Authorized international QA test number. Pass from GitHub Secrets.
-    required: true
-  account-lifecycle-event:
-    description: 'One of: create, sign-in, transact, update, delete.'
-    required: false
-    default: create
-outputs:
-  risk_level:
-    description: Validated risk level; empty on a technical failure.
-    value: ${{ steps.assess.outputs.risk_level }}
-  recommendation:
-    description: 'Validated recommendation: allow, flag, or block. Not a workflow policy.'
-    value: ${{ steps.assess.outputs.recommendation }}
-  risk_score:
-    description: Validated integer from 0 to 1000, exposed as a string.
-    value: ${{ steps.assess.outputs.risk_score }}
-  reference_id:
-    description: Validated service transaction ID, when available.
-    value: ${{ steps.assess.outputs.reference_id }}
-  external_id:
-    description: Generated correlation ID, only when echoed unchanged by the API.
-    value: ${{ steps.assess.outputs.external_id }}
-runs:
-  using: composite
-  steps:
-    - name: Assess number against Intelligence QA
-      id: assess
-      shell: bash
-      env:
-        ACTION_ROOT: ${{ github.action_path }}
-        TELESIGN_CUSTOMER_ID: ${{ inputs.customer-id }}
-        TELESIGN_API_KEY: ${{ secrets.TELESIGN_API_KEY }}
-        TEST_PHONE_NUMBER: ${{ inputs.phone-number }}
-        TS_ACCOUNT_LIFECYCLE_EVENT: ${{ inputs.account-lifecycle-event }}
-      run: |
-        set -euo pipefail
-        python3 "$ACTION_ROOT/scripts/intelligence_online_qa.py"
+  name: Telesign Intelligence QA PoC
+  description: >-
+    Assess phone number risk with Telesign Intelligence QA and return the risk level, score, and recommendation.
+  inputs:
+    customer-id:
+      description: QA Customer ID; not the OAuth Client ID.
+      required: true
+    phone-number:
+      description: Authorized international QA test number including country code.
+      required: true
+    account-lifecycle-event:
+      description: 'One of: create, sign-in, transact, update, delete.'
+      required: false
+      default: create
+  outputs:
+    risk_level:
+      description: Validated risk level; empty on a technical failure.
+      value: ${{ steps.assess.outputs.risk_level }}
+    recommendation:
+      description: 'Validated recommendation: allow, flag, or block. Not a workflow policy.'
+      value: ${{ steps.assess.outputs.recommendation }}
+    risk_score:
+      description: Validated integer from 0 to 1000, exposed as a string.
+      value: ${{ steps.assess.outputs.risk_score }}
+    reference_id:
+      description: Validated service transaction ID, when available.
+      value: ${{ steps.assess.outputs.reference_id }}
+    external_id:
+      description: Generated correlation ID, only when echoed unchanged by the API.
+      value: ${{ steps.assess.outputs.external_id }}
+  runs:
+    using: composite
+    steps:
+      - name: Assess number against Intelligence QA
+        id: assess
+        shell: bash
+        env:
+          ACTION_ROOT: ${{ github.action_path }}
+          TELESIGN_CUSTOMER_ID: ${{ inputs.customer-id }}
+          TEST_PHONE_NUMBER: ${{ inputs.phone-number }}
+          TS_ACCOUNT_LIFECYCLE_EVENT: ${{ inputs.account-lifecycle-event }}
+        run: |
+          set -euo pipefail
+
+          if [[ -z "${TELESIGN_API_KEY:-}" ]]; then
+            echo "::error::Required environment variable TELESIGN_API_KEY is missing or empty."
+            exit 1
+          fi
+
+          python3 "$ACTION_ROOT/scripts/intelligence_online_qa.py"

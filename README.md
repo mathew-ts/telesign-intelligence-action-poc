@@ -241,7 +241,6 @@ Example of a remote reference **to adapt once the authorized repository is avail
   uses: ORGANIZATION/REPOSITORY@FULL_COMMIT_SHA
   with:
     customer-id: ${{ secrets.TELESIGN_CUSTOMER_ID }}
-    api-key: ${{ secrets.TELESIGN_API_KEY }}
     phone-number: ${{ inputs.phone_number }}
     account-lifecycle-event: create
 ```
