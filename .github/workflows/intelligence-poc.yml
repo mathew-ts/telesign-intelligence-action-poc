@@ -1,36 +1,86 @@
-name: Intelligence PoC
+# Replacement for .github/workflows/qa-smoke.yml in the previously described Action package.
+# Requires action.yml at repository root with the documented inputs and outputs.
+# WARNING: workflow_dispatch string inputs are NOT password fields.
+# Use a dedicated, approved QA key only. Log masking does not erase dispatch inputs.
+name: Intelligence QA smoke test
 
-on:
+'on':
   workflow_dispatch:
     inputs:
-      simulate_risk_failure:
-        description: "Simular un fallo por política de riesgo"
-        type: boolean
+      customer_id:
+        description: 'QA Customer ID (visible input; not the OAuth Client ID)'
         required: true
-        default: false
+        type: string
+      api_key:
+        description: 'QA API key (VISIBLE input, not a password field; test key only)'
+        required: true
+        type: string
+      phone_number:
+        description: 'Authorized QA test phone including country code (visible input)'
+        required: true
+        type: string
+      account_lifecycle_event:
+        description: 'Account lifecycle event'
+        required: true
+        default: create
+        type: string
 
-permissions: {}
+permissions:
+  contents: read
 
 jobs:
-  assess-number:
-    runs-on: ubuntu-latest
+  intelligence:
+    # Configure the repository variable as a JSON label array, for example:
+    # ["self-hosted", "linux", "approved-qa-runner"]
+    # The default runner is not guaranteed to reach the QA endpoint.
+    runs-on: ${{ fromJSON(vars.INTELLIGENCE_QA_RUNNER_LABELS || '["ubuntu-latest"]') }}
     timeout-minutes: 5
-
+    outputs:
+      risk_level: ${{ steps.intelligence.outputs.risk_level }}
+      recommendation: ${{ steps.intelligence.outputs.recommendation }}
+      risk_score: ${{ steps.intelligence.outputs.risk_score }}
+      reference_id: ${{ steps.intelligence.outputs.reference_id }}
+      external_id: ${{ steps.intelligence.outputs.external_id }}
     steps:
-      - name: Mostrar resultado de la prueba
-        env:
-          SIMULATE_FAILURE: ${{ inputs.simulate_risk_failure }}
-        run: |
-          {
-            echo "## Intelligence PoC"
-            echo ""
-            echo "- Ejecución manual: correcta."
-            echo "- Fallo simulado solicitado: ${SIMULATE_FAILURE}."
-            echo "- Esta prueba no consulta Intelligence ni evalúa un número."
-          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Check out Action
+        uses: actions/checkout@v4
 
-      - name: Aplicar fallo simulado
-        if: ${{ inputs.simulate_risk_failure }}
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Mask API key in subsequent runner logs
+        shell: bash
+        env:
+          QA_API_KEY: ${{ inputs.api_key }}
         run: |
-          echo "::error::Fallo simulado; el resumen sigue disponible."
-          exit 1
+          python - <<'PY'
+          import os
+          import sys
+
+          key = os.environ.get("QA_API_KEY", "")
+          if not key.strip():
+              print("::error::The QA API key input is required.")
+              sys.exit(1)
+
+          # Pass untrusted inputs through env, not interpolation in shell code.
+          # Escape workflow-command control characters without printing the key.
+          escaped = key.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+          print(f"::add-mask::{escaped}")
+          PY
+
+      - name: Assess authorized QA number
+        id: intelligence
+        uses: ./
+        with:
+          customer-id: ${{ inputs.customer_id }}
+          api-key: ${{ inputs.api_key }}
+          phone-number: ${{ inputs.phone_number }}
+          account-lifecycle-event: ${{ inputs.account_lifecycle_event }}
+
+# Step outputs: steps.intelligence.outputs.<name>
+# Downstream job outputs: needs.intelligence.outputs.<name>
+# The local composite Action must write the five validated results to GITHUB_OUTPUT
+# and declare those outputs in action.yml. This workflow does not modify that Action
+# or the Python implementation, and does not apply a risk-blocking policy.

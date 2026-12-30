@@ -1,0 +1,27 @@
+Offline synthetic tests only; no live QA requests.
+Python 3.12.15
+
+test_all_lifecycle_events_and_default (test_action.Tests.test_all_lifecycle_events_and_default) ... ok
+test_external_id_must_match (test_action.Tests.test_external_id_must_match) ... ok
+test_http_failure_preserves_correlation_not_risk (test_action.Tests.test_http_failure_preserves_correlation_not_risk) ... ok
+test_invalid_inputs_rejected_before_network (test_action.Tests.test_invalid_inputs_rejected_before_network) ... ok
+test_local_cli_mode_retained (test_action.Tests.test_local_cli_mode_retained) ... ok
+test_malformed_and_oversized_response (test_action.Tests.test_malformed_and_oversized_response) ... ok
+test_missing_inputs_never_prompt_or_send (test_action.Tests.test_missing_inputs_never_prompt_or_send) ... ok
+test_missing_risk_and_invalid_enums (test_action.Tests.test_missing_risk_and_invalid_enums) ... ok
+test_network_failure_has_no_retry (test_action.Tests.test_network_failure_has_no_retry) ... ok
+test_output_and_markdown_injection_refused (test_action.Tests.test_output_and_markdown_injection_refused) ... ok
+test_partial_or_wrong_status_fails (test_action.Tests.test_partial_or_wrong_status_fails) ... ok
+test_request_format_basic_fixed_https_endpoint (test_action.Tests.test_request_format_basic_fixed_https_endpoint) ... ok
+test_runner_file_errors_fail_safely (test_action.Tests.test_runner_file_errors_fail_safely) ... ok
+test_score_bounds_and_types (test_action.Tests.test_score_bounds_and_types) ... ok
+test_success_exports_exactly_five_outputs_even_when_block (test_action.Tests.test_success_exports_exactly_five_outputs_even_when_block) ... ok
+test_yaml_contract_static (test_action.Tests.test_yaml_contract_static) ... ok
+
+----------------------------------------------------------------------
+Ran 16 tests in 0.030s
+
+OK
+
+YAML checks: static contract checks only; YAML parser unavailable.
+GitHub runner execution/expression evaluation and Marketplace publication NOT tested.
