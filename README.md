@@ -43,7 +43,7 @@ scripts/
   intelligence_online_qa.py
 .github/
   workflows/
-    qa-smoke.yml
+    intelligence-poc.yml
 tests/
 VALIDATION.txt
 README.md
@@ -51,7 +51,7 @@ README.md
 
 - **`action.yml`**: Defines the action's metadata, inputs, outputs, and execution steps.
 - **`scripts/intelligence_online_qa.py`**: Sends the request and integrates with the runner.
-- **`.github/workflows/qa-smoke.yml`**: Defines the manually triggered smoke test.
+- **`.github/workflows/intelligence-poc.yml`**: Runs the local composite action on demand.
 - **`tests/`**: Contains offline tests that use mock responses. These tests do not replace a live QA request or run automatically just because they are in the repository.
 - **`VALIDATION.txt`**: Records checks and limitations. It does not run tests or update automatically with each workflow run.
 
@@ -64,15 +64,14 @@ Use the following hyphenated names under `with:` when calling the action.
 | Input | Purpose |
 | --- | --- |
 | `customer-id` | Customer ID for the QA account. |
-| `api-key` | API key for that Customer ID and environment. |
 | `phone-number` | Authorized test phone number, including the country code. |
 | `account-lifecycle-event` | Account lifecycle event sent to Intelligence. The example uses `create`. |
 
-For reproducible runs, provide all four inputs explicitly. This guide does not assume any additional defaults or an option to select an environment or endpoint.
+The action reads the API key from the `TELESIGN_API_KEY` environment variable, not from `with:`.
 
 ## Handling manual inputs securely
 
-The manual workflow for this PoC accepts the **Customer ID, API key, and phone number as visible inputs**.
+The manual workflow accepts the **Customer ID and phone number as visible inputs**. Store the QA API key as a GitHub Actions repository secret named `TELESIGN_API_KEY`.
 
 **A `workflow_dispatch` input of type `string` is neither a password field nor a GitHub secret.** Never enter production credentials. Use a dedicated QA key approved for this purpose under your organization's policies.
 
@@ -83,10 +82,10 @@ When distributing or sharing the action, **store credentials in GitHub Secrets**
 ## Running the PoC manually
 
 1. Place the package at the root of the authorized repository.
-2. Review `.github/workflows/qa-smoke.yml` and select a runner authorized to access QA.
+2. Review `.github/workflows/intelligence-poc.yml` and select a runner authorized to access QA.
 3. Make sure Python and the script's dependencies are available on the runner.
 4. Go to **Actions → Intelligence QA smoke test → Run workflow**.
-5. Enter the Customer ID, API key, authorized phone number, and account lifecycle event.
+5. Enter the Customer ID, authorized phone number, and account lifecycle event.
 6. Submit a request and review the job and its summary.
 
 **Requests may incur charges depending on the account.** Do not assume a request is free just because it comes from the portal, a PoC, or a workflow.
@@ -99,9 +98,10 @@ The manual workflow uses underscores in input names. Map them to the action's hy
 - name: Assess authorized QA number
   id: intelligence
   uses: ./
+  env:
+    TELESIGN_API_KEY: ${{ secrets.TELESIGN_API_KEY }}
   with:
     customer-id: ${{ inputs.customer_id }}
-    api-key: ${{ inputs.api_key }}
     phone-number: ${{ inputs.phone_number }}
     account-lifecycle-event: ${{ inputs.account_lifecycle_event }}
 ```
@@ -239,6 +239,8 @@ Example of a remote reference **to adapt once the authorized repository is avail
 - name: Evaluate authorized phone
   id: intelligence
   uses: ORGANIZATION/REPOSITORY@FULL_COMMIT_SHA
+  env:
+    TELESIGN_API_KEY: ${{ secrets.TELESIGN_API_KEY }}
   with:
     customer-id: ${{ secrets.TELESIGN_CUSTOMER_ID }}
     phone-number: ${{ inputs.phone_number }}

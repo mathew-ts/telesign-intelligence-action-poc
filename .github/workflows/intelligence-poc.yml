@@ -1,7 +1,3 @@
-# Replacement for .github/workflows/qa-smoke.yml in the previously described Action package.
-# Requires action.yml at repository root with the documented inputs and outputs.
-# WARNING: workflow_dispatch string inputs are NOT password fields.
-# Use a dedicated, approved QA key only. Log masking does not erase dispatch inputs.
 name: Intelligence QA smoke test
 
 'on':
@@ -46,36 +42,12 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Mask API key in subsequent runner logs
-        shell: bash
-        env:
-          QA_API_KEY: ${{ secrets.TELESIGN_API_KEY }}
-        run: |
-          python - <<'PY'
-          import os
-          import sys
-
-          key = os.environ.get("QA_API_KEY", "")
-          if not key.strip():
-              print("::error::The QA API key input is required.")
-              sys.exit(1)
-
-          # Pass untrusted inputs through env, not interpolation in shell code.
-          # Escape workflow-command control characters without printing the key.
-          escaped = key.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
-          print(f"::add-mask::{escaped}")
-          PY
-
       - name: Assess authorized QA number
         id: intelligence
         uses: ./
+        env:
+          TELESIGN_API_KEY: ${{ secrets.TELESIGN_API_KEY }}
         with:
           customer-id: ${{ inputs.customer_id }}
           phone-number: ${{ inputs.phone_number }}
           account-lifecycle-event: ${{ inputs.account_lifecycle_event }}
-
-# Step outputs: steps.intelligence.outputs.<name>
-# Downstream job outputs: needs.intelligence.outputs.<name>
-# The local composite Action must write the five validated results to GITHUB_OUTPUT
-# and declare those outputs in action.yml. This workflow does not modify that Action
-# or the Python implementation, and does not apply a risk-blocking policy.

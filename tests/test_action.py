@@ -160,15 +160,16 @@ class Tests(unittest.TestCase):
 
     def test_yaml_contract_static(self):
         a = (ROOT/'action.yml').read_text()
-        w = (ROOT/'.github/workflows/qa-smoke.yml').read_text()
+        w = (ROOT/'.github/workflows/intelligence-poc.yml').read_text()
         self.assertIn('using: composite', a)
         self.assertIn('ACTION_ROOT: ${{ github.action_path }}', a)
-        self.assertIn('uses: ./', w)
+        self.assertIn('uses: ./\n        env:\n          TELESIGN_API_KEY: ${{ secrets.TELESIGN_API_KEY }}', w)
         for key in app.OUTPUT_NAMES:
             self.assertIn('${{ steps.assess.outputs.'+key+' }}', a)
             self.assertIn('${{ steps.intelligence.outputs.'+key+' }}', w)
-        for key in ('customer-id', 'api-key', 'phone-number', 'account-lifecycle-event'):
+        for key in ('customer-id', 'phone-number', 'account-lifecycle-event'):
             self.assertIn('  '+key+':', a)
+            self.assertIn(key+': ${{ inputs.'+key.replace('-', '_')+' }}', w)
         # Static string contract checks, NOT a YAML parser or GitHub validation.
 
 if __name__ == '__main__': unittest.main()
