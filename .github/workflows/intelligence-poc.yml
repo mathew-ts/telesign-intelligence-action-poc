@@ -3,10 +3,17 @@ name: Intelligence QA smoke test
 'on':
   workflow_dispatch:
     inputs:
-      customer_id:
-        description: 'QA Customer ID (visible input; not the OAuth Client ID)'
+      client_id:
+        description: 'OAuth Client ID (not the Customer ID)'
         required: true
         type: string
+      oauth_method:
+        description: 'OAuth client authentication method (not the HTTP verb)'
+        required: true
+        type: choice
+        options:
+          - client_secret_basic
+          - client_secret_post
       phone_number:
         description: 'Authorized QA test phone including country code (visible input)'
         required: true
@@ -15,15 +22,23 @@ name: Intelligence QA smoke test
         description: 'Account lifecycle event'
         required: true
         default: create
-        type: string
+        type: choice
+        options:
+          - create
+          - sign-in
+          - transact
+          - update
+          - delete
 
 permissions:
   contents: read
 
 jobs:
   intelligence:
-    environment: QA
-    runs-on: ubuntu-latest
+    # Optional repository variable: JSON array of approved runner labels.
+    # Example: ["self-hosted", "linux", "approved-qa-runner"]
+    # The runner must reach both the OAuth token endpoint and Intelligence QA.
+    runs-on: ${{ fromJSON(vars.INTELLIGENCE_QA_RUNNER_LABELS || '["ubuntu-latest"]') }}
     timeout-minutes: 5
     outputs:
       risk_level: ${{ steps.intelligence.outputs.risk_level }}
@@ -32,18 +47,6 @@ jobs:
       reference_id: ${{ steps.intelligence.outputs.reference_id }}
       external_id: ${{ steps.intelligence.outputs.external_id }}
     steps:
-      - name: Verify API key availability
-        shell: bash
-        env:
-          TELESIGN_API_KEY: ${{ secrets.TELESIGN_API_KEY }}
-        run: |
-          if [[ -z "${TELESIGN_API_KEY:-}" ]]; then
-            echo "::error::TELESIGN_API_KEY is missing, empty, or unavailable to this job."
-            exit 1
-          fi
-
-          echo "PASS: TELESIGN_API_KEY is available; its value was not printed."
-
       - name: Check out Action
         uses: actions/checkout@v4
 
@@ -52,12 +55,54 @@ jobs:
         with:
           python-version: '3.12'
 
+      # PoC dependency installation. Pin reviewed versions before publishing.
+      # If the Action already installs these dependencies, remove this step.
+      - name: Install OAuth dependencies
+        run: python -m pip --disable-pip-version-check install Authlib requests
+
       - name: Assess authorized QA number
         id: intelligence
         uses: ./
         env:
-          TELESIGN_API_KEY: ${{ secrets.TELESIGN_API_KEY }}
+          TELESIGN_OAUTH_CLIENT_ID: ${{ inputs.client_id }}
+          TELESIGN_OAUTH_AUTH_METHOD: ${{ inputs.oauth_method }}
+          TELESIGN_OAUTH_TOKEN_URL: ${{ vars.TELESIGN_OAUTH_TOKEN_URL }}
+          TELESIGN_OAUTH_SCOPE: ${{ vars.TELESIGN_OAUTH_SCOPE }}
+          TELESIGN_OAUTH_CLIENT_SECRET: ${{ secrets.TELESIGN_OAUTH_CLIENT_SECRET }}
+          TEST_PHONE_NUMBER: ${{ inputs.phone_number }}
+          TS_ACCOUNT_LIFECYCLE_EVENT: ${{ inputs.account_lifecycle_event }}
         with:
-          customer-id: ${{ inputs.customer_id }}
           phone-number: ${{ inputs.phone_number }}
           account-lifecycle-event: ${{ inputs.account_lifecycle_event }}
+
+      - name: Verify five Action outputs are available
+        env:
+          OUTPUT_RISK_LEVEL: ${{ steps.intelligence.outputs.risk_level }}
+          OUTPUT_RECOMMENDATION: ${{ steps.intelligence.outputs.recommendation }}
+          OUTPUT_RISK_SCORE: ${{ steps.intelligence.outputs.risk_score }}
+          OUTPUT_REFERENCE_ID: ${{ steps.intelligence.outputs.reference_id }}
+          OUTPUT_EXTERNAL_ID: ${{ steps.intelligence.outputs.external_id }}
+        shell: bash
+        run: |
+          python - <<'PY'
+          import os
+          import sys
+
+          names = (
+              "risk_level",
+              "recommendation",
+              "risk_score",
+              "reference_id",
+              "external_id",
+          )
+          missing = [
+              name for name in names
+              if not os.environ.get("OUTPUT_" + name.upper(), "").strip()
+          ]
+          if missing:
+              print("::error::Missing Action outputs: " + ", ".join(missing))
+              sys.exit(1)
+
+          print("PASS: all five Action outputs are available to downstream steps.")
+          print("Contract value validation is performed by the Action script.")
+          PY
