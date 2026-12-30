@@ -23,7 +23,7 @@ permissions:
 jobs:
   intelligence:
     environment: QA
-    runs-on: ubuntu-24.04-arm
+    runs-on: [self-hosted, macOS, X64, telesign]
     timeout-minutes: 5
     outputs:
       risk_level: ${{ steps.intelligence.outputs.risk_level }}

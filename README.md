@@ -258,7 +258,7 @@ permissions:
 
 jobs:
   intelligence:
-    runs-on: ${{ fromJSON(vars.INTELLIGENCE_QA_RUNNER_LABELS || '["ubuntu-latest"]') }}
+    runs-on: [self-hosted, macOS, X64, telesign]
     timeout-minutes: 5
     steps:
       - uses: actions/setup-python@v5
