@@ -26,7 +26,7 @@ import uuid
 import warnings
 from dataclasses import dataclass, field
 
-INTELLIGENCE_URL = "https://detect-qa.telesign.com/intelligence/phone"
+TELESIGN_OAUTH_TOKEN_URL = "https://detect-qa.telesign.com/intelligence/phone"
 TIMEOUT_SECONDS = 30
 MAX_RESPONSE_BYTES = 1024 * 1024
 LIFECYCLE_EVENTS = ("create", "sign-in", "transact", "update", "delete")
