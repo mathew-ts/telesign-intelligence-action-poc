@@ -233,21 +233,51 @@ Check the step that writes to `$GITHUB_OUTPUT`, its `id`, the output mappings in
 - Keep the QA-only and Basic authentication limitations explicit until you implement and validate broader support.
 - Create a release and check the current GitHub Marketplace requirements before publishing it.
 
-Example of a remote reference **to adapt once the authorized repository is available**:
+## Example: consuming the action from another repository
+
+The [local PoC workflow](.github/workflows/intelligence-poc.yml) checks out this repository and runs `uses: ./`. A consumer can reference the action directly instead. GitHub downloads the action, so this example does not need a checkout step.
+
+1. In the consuming repository, add `TELESIGN_CUSTOMER_ID` and `TELESIGN_API_KEY` as GitHub Actions secrets for the same QA account.
+2. Save the workflow below as `.github/workflows/intelligence-qa.yml` on the default branch. Replace `FULL_COMMIT_SHA` with the full SHA of a reviewed commit that the consuming repository can access.
+3. If `ubuntu-latest` cannot reach QA, set the `INTELLIGENCE_QA_RUNNER_LABELS` repository variable to a JSON array of approved runner labels, such as `["self-hosted", "linux", "approved-qa-runner"]`.
+4. Go to **Actions → Intelligence QA assessment → Run workflow** and enter an authorized test number. The number is visible in the run inputs.
 
 ```yaml
-- name: Evaluate authorized phone
-  id: intelligence
-  uses: ORGANIZATION/REPOSITORY@FULL_COMMIT_SHA
-  env:
-    TELESIGN_API_KEY: ${{ secrets.TELESIGN_API_KEY }}
-  with:
-    customer-id: ${{ secrets.TELESIGN_CUSTOMER_ID }}
-    phone-number: ${{ inputs.phone_number }}
-    account-lifecycle-event: create
+name: Intelligence QA assessment
+
+on:
+  workflow_dispatch:
+    inputs:
+      phone_number:
+        description: Authorized QA test phone number including country code
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  intelligence:
+    runs-on: ${{ fromJSON(vars.INTELLIGENCE_QA_RUNNER_LABELS || '["ubuntu-latest"]') }}
+    timeout-minutes: 5
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Assess authorized QA number
+        id: intelligence
+        uses: mathew-ts/telesign-intelligence-action-poc@FULL_COMMIT_SHA
+        env:
+          TELESIGN_API_KEY: ${{ secrets.TELESIGN_API_KEY }}
+        with:
+          customer-id: ${{ secrets.TELESIGN_CUSTOMER_ID }}
+          phone-number: ${{ inputs.phone_number }}
 ```
 
-`ORGANIZATION`, `REPOSITORY`, and `FULL_COMMIT_SHA` are placeholders, not a reference to a published action. Set up Python and the required dependencies before running the action.
+Only `phone_number` appears in the form. The action uses its default `account-lifecycle-event` (`create`) and writes the results to the run summary. To let users choose another event, follow the input mapping in the local PoC workflow.
+
+Later steps in the same job can read `steps.intelligence.outputs.recommendation` directly. Declare [job outputs](#sharing-outputs-with-other-jobs) only when another job needs the results.
 
 ## Data protection and support
 
