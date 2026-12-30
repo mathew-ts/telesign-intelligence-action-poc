@@ -1,9 +1,6 @@
 name: Telesign Intelligence QA PoC
 description: >-
-  Assess an authorized test phone number with Telesign Intelligence QA and
-  return the risk level, score, and recommendation for downstream workflow steps.
-  This proof of concept uses HTTP Basic Authentication and does not support OAuth
-  or enforce a risk policy.
+  Assess phone number risk with Telesign Intelligence QA and return the risk level, score, and recommendation.
 inputs:
   customer-id:
     description: QA Customer ID. Pass from GitHub Secrets.
