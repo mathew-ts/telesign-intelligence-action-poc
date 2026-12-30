@@ -72,6 +72,8 @@ jobs:
           TEST_PHONE_NUMBER: ${{ inputs.phone_number }}
           TS_ACCOUNT_LIFECYCLE_EVENT: ${{ inputs.account_lifecycle_event }}
         with:
+          client-id: ${{ inputs.client_id }}
+          oauth-method: ${{ inputs.oauth_method }}
           phone-number: ${{ inputs.phone_number }}
           account-lifecycle-event: ${{ inputs.account_lifecycle_event }}
 

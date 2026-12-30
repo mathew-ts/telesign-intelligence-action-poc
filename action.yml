@@ -58,9 +58,8 @@ runs:
       id: intelligence
       shell: bash
       env:
-        TELESIGN_OAUTH_CLIENT_ID: ${{ inputs.client-id }}
-        TELESIGN_OAUTH_AUTH_METHOD: ${{ inputs.oauth-method }}
-        TEST_PHONE_NUMBER: ${{ inputs.phone-number }}
-        TS_ACCOUNT_LIFECYCLE_EVENT: ${{ inputs.account-lifecycle-event }}
-        INTELLIGENCE_ACTION_PATH: ${{ github.action_path }}
+        TELESIGN_OAUTH_CLIENT_ID: ${{ inputs['client-id'] }}
+        TELESIGN_OAUTH_AUTH_METHOD: ${{ inputs['oauth-method'] }}
+        TEST_PHONE_NUMBER: ${{ inputs['phone-number'] }}
+        TS_ACCOUNT_LIFECYCLE_EVENT: ${{ inputs['account-lifecycle-event'] }}
       run: python "${INTELLIGENCE_ACTION_PATH}/scripts/intelligence_online_qa.py"
