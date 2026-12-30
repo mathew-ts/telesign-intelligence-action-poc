@@ -23,10 +23,7 @@ permissions:
 jobs:
   intelligence:
     environment: QA
-    # Configure the repository variable as a JSON label array, for example:
-    # ["self-hosted", "linux", "approved-qa-runner"]
-    # The default runner is not guaranteed to reach the QA endpoint.
-    runs-on: ${{ fromJSON(vars.INTELLIGENCE_QA_RUNNER_LABELS || '["ubuntu-latest"]') }}
+    runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
       risk_level: ${{ steps.intelligence.outputs.risk_level }}
