@@ -22,6 +22,7 @@ permissions:
 
 jobs:
   intelligence:
+    environment: QA
     # Configure the repository variable as a JSON label array, for example:
     # ["self-hosted", "linux", "approved-qa-runner"]
     # The default runner is not guaranteed to reach the QA endpoint.
@@ -34,6 +35,18 @@ jobs:
       reference_id: ${{ steps.intelligence.outputs.reference_id }}
       external_id: ${{ steps.intelligence.outputs.external_id }}
     steps:
+      - name: Verify API key availability
+        shell: bash
+        env:
+          TELESIGN_API_KEY: ${{ secrets.TELESIGN_API_KEY }}
+        run: |
+          if [[ -z "${TELESIGN_API_KEY:-}" ]]; then
+            echo "::error::TELESIGN_API_KEY is missing, empty, or unavailable to this job."
+            exit 1
+          fi
+
+          echo "PASS: TELESIGN_API_KEY is available; its value was not printed."
+
       - name: Check out Action
         uses: actions/checkout@v4
 
