@@ -1,53 +1,66 @@
-  name: Telesign Intelligence QA PoC
-  description: >-
-    Assess phone number risk with Telesign Intelligence QA and return the risk level, score, and recommendation.
-  branding:
-    icon: 'shield'
-    color: 'blue'
-  inputs:
-    customer-id:
-      description: QA Customer ID; not the OAuth Client ID.
-      required: true
-    phone-number:
-      description: Authorized international QA test number including country code.
-      required: true
-    account-lifecycle-event:
-      description: 'One of: create, sign-in, transact, update, delete.'
-      required: false
-      default: create
-  outputs:
-    risk_level:
-      description: Validated risk level; empty on a technical failure.
-      value: ${{ steps.assess.outputs.risk_level }}
-    recommendation:
-      description: 'Validated recommendation: allow, flag, or block. Not a workflow policy.'
-      value: ${{ steps.assess.outputs.recommendation }}
-    risk_score:
-      description: Validated integer from 0 to 1000, exposed as a string.
-      value: ${{ steps.assess.outputs.risk_score }}
-    reference_id:
-      description: Validated service transaction ID, when available.
-      value: ${{ steps.assess.outputs.reference_id }}
-    external_id:
-      description: Generated correlation ID, only when echoed unchanged by the API.
-      value: ${{ steps.assess.outputs.external_id }}
-  runs:
-    using: composite
-    steps:
-      - name: Assess number against Intelligence QA
-        id: assess
-        shell: bash
-        env:
-          ACTION_ROOT: ${{ github.action_path }}
-          TELESIGN_CUSTOMER_ID: ${{ inputs.customer-id }}
-          TEST_PHONE_NUMBER: ${{ inputs.phone-number }}
-          TS_ACCOUNT_LIFECYCLE_EVENT: ${{ inputs.account-lifecycle-event }}
-        run: |
-          set -euo pipefail
+name: Telesign Intelligence QA
+description: >-
+  QA proof of concept that obtains an OAuth2 Client Credentials token,
+  assesses one authorized phone number, and exposes five validated outputs.
 
-          if [[ -z "${TELESIGN_API_KEY:-}" ]]; then
-            echo "::error::Required environment variable TELESIGN_API_KEY is missing or empty."
-            exit 1
-          fi
+inputs:
+  client-id:
+    description: OAuth Client ID authorized for the QA environment
+    required: true
+  oauth-method:
+    description: OAuth client authentication method (client_secret_basic or client_secret_post)
+    required: true
+  phone-number:
+    description: Authorized QA test phone number including country code
+    required: true
+  account-lifecycle-event:
+    description: Account lifecycle event (create, sign-in, transact, update, or delete)
+    required: false
+    default: create
 
-          python3 "$ACTION_ROOT/scripts/intelligence_online_qa.py"
+outputs:
+  risk_level:
+    description: Validated risk level; empty on technical failure
+    value: ${{ steps.intelligence.outputs.risk_level }}
+  recommendation:
+    description: Validated recommendation; does not enforce a workflow risk policy
+    value: ${{ steps.intelligence.outputs.recommendation }}
+  risk_score:
+    description: Validated integer risk score from 0 to 1000, exposed as a string
+    value: ${{ steps.intelligence.outputs.risk_score }}
+  reference_id:
+    description: Validated reference ID; may be diagnostic only on technical failure
+    value: ${{ steps.intelligence.outputs.reference_id }}
+  external_id:
+    description: Validated external ID matching the value submitted in the request
+    value: ${{ steps.intelligence.outputs.external_id }}
+
+# The caller must pass these environment values on the step using this Action:
+#   TELESIGN_OAUTH_CLIENT_SECRET: from GitHub Secrets
+#   TELESIGN_OAUTH_TOKEN_URL: from an approved GitHub configuration variable
+#   TELESIGN_OAUTH_SCOPE: from a GitHub configuration variable
+# Composite actions do not directly access the caller's secrets context.
+# The Python script validates the inputs/configuration and writes GITHUB_OUTPUT.
+runs:
+  using: composite
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+
+    - name: Install OAuth dependencies
+      shell: bash
+      # PoC only: resolve, review, and pin dependencies before a release.
+      run: python -m pip install --disable-pip-version-check Authlib requests
+
+    - name: Assess authorized QA number
+      id: intelligence
+      shell: bash
+      env:
+        TELESIGN_OAUTH_CLIENT_ID: ${{ inputs.client-id }}
+        TELESIGN_OAUTH_AUTH_METHOD: ${{ inputs.oauth-method }}
+        TEST_PHONE_NUMBER: ${{ inputs.phone-number }}
+        TS_ACCOUNT_LIFECYCLE_EVENT: ${{ inputs.account-lifecycle-event }}
+        INTELLIGENCE_ACTION_PATH: ${{ github.action_path }}
+      run: python "${INTELLIGENCE_ACTION_PATH}/scripts/intelligence_online_qa.py"
