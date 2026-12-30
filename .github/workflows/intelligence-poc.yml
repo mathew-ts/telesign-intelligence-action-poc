@@ -11,10 +11,6 @@ name: Intelligence QA smoke test
         description: 'QA Customer ID (visible input; not the OAuth Client ID)'
         required: true
         type: string
-      api_key:
-        description: 'QA API key (VISIBLE input, not a password field; test key only)'
-        required: true
-        type: string
       phone_number:
         description: 'Authorized QA test phone including country code (visible input)'
         required: true
@@ -53,7 +49,7 @@ jobs:
       - name: Mask API key in subsequent runner logs
         shell: bash
         env:
-          QA_API_KEY: ${{ inputs.api_key }}
+          QA_API_KEY: ${{ secrets.TELESIGN_API_KEY }}
         run: |
           python - <<'PY'
           import os
@@ -75,7 +71,7 @@ jobs:
         uses: ./
         with:
           customer-id: ${{ inputs.customer_id }}
-          api-key: ${{ inputs.api_key }}
+          api-key: ${{ secrets.TELESIGN_API_KEY }}
           phone-number: ${{ inputs.phone_number }}
           account-lifecycle-event: ${{ inputs.account_lifecycle_event }}
 
