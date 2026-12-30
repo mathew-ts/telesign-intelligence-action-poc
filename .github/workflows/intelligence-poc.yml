@@ -23,7 +23,7 @@ permissions:
 jobs:
   intelligence:
     environment: QA
-    runs-on: self-hosted
+    runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
       risk_level: ${{ steps.intelligence.outputs.risk_level }}
